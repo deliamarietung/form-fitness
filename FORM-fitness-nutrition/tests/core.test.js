@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {plan,scale,ingredientTotal,recipeServing,macroTotal,zero,previous,progression,fresh,validState,monday,shift} from '../public/core.js';
+test('4 workouts, 5 exercises each',()=>{assert.equal(plan.length,4);assert.ok(plan.every(x=>x.exercises.length===5))});
+test('individual food scaling by grams',()=>{assert.equal(scale({calories:100,protein:10},1.5).calories,150);assert.equal(scale({calories:100,protein:10},1.5).protein,15)});
+test('serving calculation and fractional portions',()=>{const r={ingredients:[{grams:200,calories:100,protein:20},{grams:50,calories:200,protein:10}],servings:3};assert.equal(ingredientTotal(r.ingredients).calories,300);assert.equal(recipeServing(r).calories,100);assert.equal(scale(recipeServing(r),1.5).calories,150)});
+test('macro totals',()=>{assert.deepEqual(macroTotal([]),zero());assert.equal(macroTotal([{protein:5},{protein:12}]).protein,17)});
+test('previous session excludes same date and future sessions',()=>{const s=fresh();for (const d of ['2027-01-01','2027-01-08','2027-01-15'])s.workouts[d]={date:d,planId:'arms',exercises:{0:{sets:[{weight:'20',reps:'12'}]}}};assert.equal(previous(s,'arms',0,'2027-01-08').date,'2027-01-01')});
+test('progression based on three sets',()=>{assert.match(progression(['x',8,10],[{weight:10,reps:10}]),/Finish/);assert.match(progression(['x',8,10],Array(3).fill({weight:'10',reps:'10'})),/smallest/);assert.match(progression(['x',8,10],Array(3).fill({weight:'10',reps:'9'})),/extra rep/)});
+test('week and state',()=>{assert.equal(monday('2027-01-01'),'2026-12-28');assert.equal(shift('2027-01-01',3),'2027-01-04');assert.ok(validState(fresh()));assert.equal(validState({version:2}),false)});
